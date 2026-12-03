@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { FIDEL_LETTERS } from "@/lib/fidel";
-import { fetchScriptProgress, type ProgressMap } from "@/lib/progress";
-import { summarizeProgress } from "@/lib/progressSummary";
+import { fetchScriptProgress, fetchVocabProgress, type ProgressMap } from "@/lib/progress";
+import { summarizeProgress, summarizeVocabulary } from "@/lib/progressSummary";
 import { localDate } from "@/lib/srs";
 import { supabase } from "@/lib/supabaseClient";
 import { useUser } from "@/lib/useUser";
+import { VOCAB_THEMES, VOCABULARY } from "@/lib/vocabulary";
 
 type Load =
   | { kind: "loading" }
-  | { kind: "ready"; progress: ProgressMap }
+  | { kind: "ready"; progress: ProgressMap; vocab: ProgressMap }
   | { kind: "error"; message: string };
 
 export default function ProgressPage() {
@@ -22,8 +23,8 @@ export default function ProgressPage() {
     if (!user) return;
     let active = true;
     setLoad({ kind: "loading" });
-    fetchScriptProgress(user.id)
-      .then((progress) => active && setLoad({ kind: "ready", progress }))
+    Promise.all([fetchScriptProgress(user.id), fetchVocabProgress(user.id)])
+      .then(([progress, vocab]) => active && setLoad({ kind: "ready", progress, vocab }))
       .catch((e) =>
         active &&
         setLoad({
@@ -41,11 +42,18 @@ export default function ProgressPage() {
     () => (load.kind === "ready" ? summarizeProgress(FIDEL_LETTERS, load.progress, today) : null),
     [load, today]
   );
+  const vocabSummary = useMemo(
+    () =>
+      load.kind === "ready"
+        ? summarizeVocabulary(VOCABULARY, VOCAB_THEMES.map((t) => t.id), load.vocab, today)
+        : null,
+    [load, today]
+  );
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <h1 className="font-display text-3xl text-ink sm:text-4xl">Your progress</h1>
-      <p className="mt-2 text-ink/75">How far you are through the Fidel, and what&apos;s coming up for review.</p>
+      <p className="mt-2 text-ink/75">How far you are through the Fidel and vocabulary, and what&apos;s coming up for review.</p>
 
       {!supabase ? (
         <Notice>Saving progress isn&apos;t set up on this site, so there&apos;s nothing to show yet.</Notice>
@@ -159,6 +167,63 @@ export default function ProgressPage() {
               })}
             </ul>
           </section>
+
+          {vocabSummary && (
+            <section className="mt-12" aria-labelledby="vocab-progress">
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 id="vocab-progress" className="font-display text-2xl text-ink">
+                  Vocabulary <span lang="gez" className="font-ethiopic text-rubric">ቃል</span>
+                </h2>
+                <p className="font-mono text-sm text-ink/70">{vocabSummary.percentMastered}%</p>
+              </div>
+              <p className="mt-1 text-ink/80">
+                {vocabSummary.mastered} of {vocabSummary.total} words mastered
+              </p>
+
+              <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <Stat label="Mastered" value={vocabSummary.mastered} swatch="bg-gold" />
+                <Stat label="Learning" value={vocabSummary.learning} swatch="bg-rubric/60" />
+                <Stat label="Due today" value={vocabSummary.dueToday} />
+                <Stat label="Due this week" value={vocabSummary.dueThisWeek} />
+              </dl>
+
+              <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+                {vocabSummary.themes.map((t) => {
+                  const theme = VOCAB_THEMES.find((v) => v.id === t.theme)!;
+                  return (
+                    <li key={t.theme} className="rounded-lg border border-border bg-card p-4">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="font-display text-lg text-ink">{theme.title}</h3>
+                        <span className="font-mono text-xs text-ink/70">
+                          {t.mastered}/{t.total} mastered
+                          {t.due > 0 && ` · ${t.due} due`}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  href="/learn/vocabulary/practice"
+                  className="rounded-md bg-rubric px-5 py-2.5 font-display text-parchment hover:bg-rubric/90"
+                >
+                  {vocabSummary.dueToday > 0
+                    ? `Review ${vocabSummary.dueToday} word${vocabSummary.dueToday === 1 ? "" : "s"}`
+                    : vocabSummary.learning + vocabSummary.mastered === 0
+                      ? "Start practicing words"
+                      : "Keep practicing words"}
+                </Link>
+                <Link
+                  href="/learn/vocabulary"
+                  className="rounded-md border-2 border-border px-5 py-2 font-display text-ink hover:border-gold"
+                >
+                  See all words
+                </Link>
+              </div>
+            </section>
+          )}
         </>
       )}
     </main>
