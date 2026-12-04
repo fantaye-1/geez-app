@@ -6,9 +6,12 @@ import { VOCABULARY, type VocabWord } from "./vocabulary";
 import {
   VOCAB_CHOICES_PER_QUESTION,
   VOCAB_QUESTIONS_PER_ROUND,
+  buildVocabReviewRound,
   buildVocabRound,
+  dueWords,
   vocabDistractors,
 } from "./vocabQuiz";
+import type { SrsState } from "./srs";
 
 /** Small seeded PRNG (mulberry32) so failures are reproducible. */
 function seeded(seed: number): Rng {
@@ -80,4 +83,55 @@ test("small word lists give a shorter round and fewer choices", () => {
 
 test("a round can be shorter than the default", () => {
   assert.equal(buildVocabRound(VOCABULARY, seeded(7), 4).length, 4);
+});
+
+const state = (dueDate: string): SrsState => ({
+  ease: 2.5,
+  intervalDays: 3,
+  dueDate,
+  status: "learning",
+});
+
+test("dueWords returns saved words due today or earlier, in list order", () => {
+  const [a, b, c, d] = VOCABULARY;
+  const progress = new Map<string, SrsState>([
+    [c.id, state("2026-12-01")], // overdue
+    [a.id, state("2026-12-04")], // due today
+    [b.id, state("2026-12-05")], // not due yet
+    ["vocab-removed-word", state("2026-12-01")], // no longer in the list
+  ]);
+  assert.deepEqual(
+    dueWords(progress, "2026-12-04").map((w) => w.id),
+    [a.id, c.id]
+  );
+  assert.ok(!dueWords(progress, "2026-12-04").includes(d));
+  assert.deepEqual(dueWords(new Map(), "2026-12-04"), []);
+});
+
+test("a review round asks only due words, each once", () => {
+  const due = VOCABULARY.slice(0, 5);
+  for (const seed of SEEDS) {
+    const round = buildVocabReviewRound(due, VOCABULARY, seeded(seed));
+    assert.equal(round.length, due.length);
+    const ids = round.map((q) => q.answer.id);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const id of ids) assert.ok(due.some((w) => w.id === id));
+  }
+});
+
+test("a review round of one word still has 4 choices from the whole list", () => {
+  const [only] = VOCABULARY;
+  for (const seed of SEEDS) {
+    const [q, ...rest] = buildVocabReviewRound([only], VOCABULARY, seeded(seed));
+    assert.equal(rest.length, 0);
+    assert.equal(q.answer.id, only.id);
+    assert.equal(q.choices.length, VOCAB_CHOICES_PER_QUESTION);
+    assert.ok(q.choices.some((c) => c.id === only.id));
+  }
+});
+
+test("a review round is capped at the round size", () => {
+  const round = buildVocabReviewRound(VOCABULARY, VOCABULARY, seeded(3));
+  assert.equal(round.length, Math.min(VOCAB_QUESTIONS_PER_ROUND, VOCABULARY.length));
+  assert.deepEqual(buildVocabReviewRound([], VOCABULARY, seeded(3)), []);
 });

@@ -1,22 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { VOCABULARY, type VocabWord } from "@/lib/vocabulary";
 import {
   VOCAB_QUESTIONS_PER_ROUND,
+  buildVocabReviewRound,
   buildVocabRound,
+  dueWords,
   type VocabDirection,
   type VocabQuestion,
 } from "@/lib/vocabQuiz";
 import { fetchVocabProgress, saveWordProgress, type ProgressMap } from "@/lib/progress";
-import { isDue, localDate, nextReview } from "@/lib/srs";
+import { localDate, nextReview } from "@/lib/srs";
 import { useUser } from "@/lib/useUser";
 
 const CORRECT_DELAY_MS = 900;
 const WRONG_DELAY_MS = 1800;
 
 type Phase = "setup" | "playing" | "done";
+/** Every word, or only the words due for review */
+type Mode = "all" | "review";
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 export default function VocabularyPracticePage() {
@@ -26,6 +30,7 @@ export default function VocabularyPracticePage() {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
 
   const [phase, setPhase] = useState<Phase>("setup");
+  const [mode, setMode] = useState<Mode>("all");
   const [direction, setDirection] = useState<VocabDirection>("word-to-meaning");
   const [questions, setQuestions] = useState<VocabQuestion[]>([]);
   const [index, setIndex] = useState(0);
@@ -33,7 +38,6 @@ export default function VocabularyPracticePage() {
   const [missed, setMissed] = useState<VocabWord[]>([]);
 
   const question = questions[index];
-  const roundSize = Math.min(VOCAB_QUESTIONS_PER_ROUND, VOCABULARY.length);
 
   // Load saved word progress whenever someone signs in (cleared on sign-out).
   useEffect(() => {
@@ -48,6 +52,20 @@ export default function VocabularyPracticePage() {
       active = false;
     };
   }, [user]);
+
+  // Computed from progress as it was when the page loaded or the last
+  // answer was saved, so a correct review drops the word from the list.
+  const due = useMemo(() => (progress ? dueWords(progress, localDate()) : []), [progress]);
+
+  // Nothing due any more (e.g. after signing out) → back to all words.
+  useEffect(() => {
+    if (mode === "review" && due.length === 0 && phase === "setup") setMode("all");
+  }, [mode, due.length, phase]);
+
+  const roundSize = Math.min(
+    VOCAB_QUESTIONS_PER_ROUND,
+    mode === "review" ? due.length : VOCABULARY.length
+  );
 
   // After an answer, pause briefly on the feedback, then move on.
   useEffect(() => {
@@ -64,7 +82,7 @@ export default function VocabularyPracticePage() {
   function start() {
     // Questions are random, so build them on click (not during render)
     // to avoid a server/client hydration mismatch.
-    setQuestions(buildVocabRound());
+    setQuestions(mode === "review" ? buildVocabReviewRound(due) : buildVocabRound());
     setIndex(0);
     setPicked(null);
     setMissed([]);
@@ -91,15 +109,9 @@ export default function VocabularyPracticePage() {
   }
 
   // Only count ids that are still in the word list.
-  const today = localDate();
-  let masteredCount = 0;
-  let dueCount = 0;
-  for (const w of VOCABULARY) {
-    const s = progress?.get(w.id);
-    if (!s) continue;
-    if (s.status === "mastered") masteredCount++;
-    if (isDue(s, today)) dueCount++;
-  }
+  const masteredCount = VOCABULARY.filter(
+    (w) => progress?.get(w.id)?.status === "mastered"
+  ).length;
 
   const wordToMeaning = direction === "word-to-meaning";
 
@@ -118,11 +130,31 @@ export default function VocabularyPracticePage() {
         loadError={loadError}
         saveStatus={saveStatus}
         masteredCount={masteredCount}
-        dueCount={dueCount}
+        dueCount={due.length}
       />
 
       {phase === "setup" && (
         <section className="mt-6 space-y-6">
+          {progress && (
+            <fieldset>
+              <legend className="font-mono text-xs uppercase tracking-wide text-ink/60">
+                Words
+              </legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Choice active={mode === "all"} onClick={() => setMode("all")}>
+                  All words
+                </Choice>
+                <Choice
+                  active={mode === "review"}
+                  disabled={due.length === 0}
+                  onClick={() => setMode("review")}
+                >
+                  {due.length > 0 ? `Review due words (${due.length})` : "Nothing due today"}
+                </Choice>
+              </div>
+            </fieldset>
+          )}
+
           <fieldset>
             <legend className="font-mono text-xs uppercase tracking-wide text-ink/60">
               Direction
@@ -253,7 +285,8 @@ export default function VocabularyPracticePage() {
             <button
               type="button"
               onClick={start}
-              className="rounded-md bg-rubric px-5 py-2.5 font-display text-parchment hover:bg-rubric/90"
+              disabled={mode === "review" && due.length === 0}
+              className="rounded-md bg-rubric px-5 py-2.5 font-display text-parchment hover:bg-rubric/90 disabled:opacity-50"
             >
               Play again
             </button>
@@ -317,10 +350,12 @@ function ProgressNote({
 
 function Choice({
   active,
+  disabled = false,
   onClick,
   children,
 }: {
   active: boolean;
+  disabled?: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
@@ -328,8 +363,9 @@ function Choice({
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       aria-pressed={active}
-      className={`rounded-md border-2 px-4 py-2 text-sm transition-colors ${
+      className={`rounded-md border-2 px-4 py-2 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
         active
           ? "border-rubric bg-rubric text-parchment"
           : "border-border bg-card text-ink hover:border-gold"
