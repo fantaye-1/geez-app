@@ -3,6 +3,7 @@
 // without a browser.
 
 import { shuffle, type Rng } from "./fidelQuiz";
+import { isDue, type SrsState } from "./srs";
 import { VOCABULARY, type VocabWord } from "./vocabulary";
 
 export type VocabDirection = "word-to-meaning" | "meaning-to-word";
@@ -38,10 +39,48 @@ export function buildVocabRound(
   rng: Rng = Math.random,
   count: number = VOCAB_QUESTIONS_PER_ROUND
 ): VocabQuestion[] {
-  return shuffle(words, rng)
+  return buildVocabRoundFromPool(words, words, rng, count);
+}
+
+/**
+ * A round that asks only the words due for review. Wrong choices still
+ * come from the whole word list, so a review of one or two words keeps
+ * its full four choices.
+ */
+export function buildVocabReviewRound(
+  due: VocabWord[],
+  words: VocabWord[] = VOCABULARY,
+  rng: Rng = Math.random,
+  count: number = VOCAB_QUESTIONS_PER_ROUND
+): VocabQuestion[] {
+  return buildVocabRoundFromPool(due, words, rng, count);
+}
+
+function buildVocabRoundFromPool(
+  pool: VocabWord[],
+  words: VocabWord[],
+  rng: Rng,
+  count: number
+): VocabQuestion[] {
+  return shuffle(pool, rng)
     .slice(0, count)
     .map((answer) => ({
       answer,
       choices: shuffle([answer, ...vocabDistractors(answer, words, rng)], rng),
     }));
+}
+
+/**
+ * Words with saved progress that are due on `today` (YYYY-MM-DD), in word
+ * list order. Saved ids no longer in the list are ignored.
+ */
+export function dueWords(
+  progress: ReadonlyMap<string, SrsState>,
+  today: string,
+  words: VocabWord[] = VOCABULARY
+): VocabWord[] {
+  return words.filter((w) => {
+    const s = progress.get(w.id);
+    return !!s && isDue(s, today);
+  });
 }
