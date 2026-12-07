@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { VOCAB_THEMES, VOCABULARY, wordsByTheme } from "@/lib/vocabulary";
+import { spellWord } from "@/lib/spelling";
 
 export const metadata: Metadata = {
   title: "Vocabulary (ቃል) · Learn Ge'ez",
@@ -24,7 +25,10 @@ export default function VocabularyPage() {
         <Link href="/learn/script" className="text-rubric underline">
           Fidel chart
         </Link>
-        , then check the transliteration and meaning. More words are added in small batches.
+        , then check the transliteration and meaning. Each card spells the word out letter by
+        letter. A 6th-order letter (vowel ə) is often said with no vowel at all, especially at the
+        end of a word: <span lang="gez" className="font-ethiopic">ምድር</span> is said <span className="font-mono">mədr</span>, not{" "}
+        <span className="font-mono">mədrə</span>. More words are added in small batches.
       </p>
       <Link
         href="/learn/vocabulary/practice"
@@ -54,6 +58,24 @@ export default function VocabularyPage() {
                   <p lang="gez" className="break-words font-ethiopic text-3xl text-rubric">
                     {word.geez}
                   </p>
+                  <ol
+                    className="mt-2 flex flex-wrap gap-1"
+                    aria-label={`Letters of ${word.translit}`}
+                    data-testid="vocab-spelling"
+                  >
+                    {spellWord(word.geez).map((letter, i) => (
+                      <li
+                        key={i}
+                        className="flex min-w-[2.25rem] flex-col items-center rounded border border-border/70 px-1.5 py-0.5"
+                        title={`${letter.family.name}, ${letter.order.name} (order ${letter.order.order})`}
+                      >
+                        <span lang="gez" className="font-ethiopic text-base text-ink" aria-hidden="true">
+                          {letter.char}
+                        </span>
+                        <span className="font-mono text-xs text-ink/60">{letter.sound}</span>
+                      </li>
+                    ))}
+                  </ol>
                   <p className="mt-2 font-mono text-sm text-ink/70">{word.translit}</p>
                   <p className="mt-1 text-ink">{word.meaning}</p>
                 </li>

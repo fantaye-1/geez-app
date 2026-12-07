@@ -98,6 +98,7 @@ lib/
   fidelQuiz.ts                 Builds quiz rounds and wrong-answer choices
   vocabulary.ts                Vocabulary words, added in small checked batches
   vocabQuiz.ts                 Builds vocabulary quiz rounds
+  spelling.ts                  Splits a word into its Fidel letters
   srs.ts                       Spaced-repetition schedule (simplified SM-2)
   progress.ts                  Loads and saves progress in Supabase
   progressRows.ts              Converts progress rows to and from review state
