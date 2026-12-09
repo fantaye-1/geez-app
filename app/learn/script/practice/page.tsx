@@ -11,7 +11,6 @@ import {
   type QuizDirection,
   type QuizQuestion,
 } from "@/lib/fidelQuiz";
-import { choiceIndexForKey } from "@/lib/answerKeys";
 import { fetchLetterAudio, type AudioMap } from "@/lib/letterAudio";
 import {
   fetchScriptProgress,
@@ -19,6 +18,7 @@ import {
   type ProgressMap,
 } from "@/lib/progress";
 import { isDue, localDate, nextReview } from "@/lib/srs";
+import { useAnswerKeys } from "@/lib/useAnswerKeys";
 import { useUser } from "@/lib/useUser";
 
 const CORRECT_DELAY_MS = 700;
@@ -127,21 +127,8 @@ export default function FidelPracticePage() {
     setPhase("playing");
   }
 
-  // Number keys answer: 1 picks the first choice, 2 the second, …
-  const answerRef = useRef(answer);
-  answerRef.current = answer;
-  useEffect(() => {
-    if (phase !== "playing" || !question || picked) return;
-    const choices = question.choices;
-    function onKeyDown(e: KeyboardEvent) {
-      const i = choiceIndexForKey(e, choices.length);
-      if (i === null) return;
-      e.preventDefault();
-      answerRef.current(choices[i]);
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [phase, question, picked]);
+  // Number keys answer, but only while a question is waiting for one.
+  useAnswerKeys(phase === "playing" && question && !picked ? question.choices : null, answer);
 
   function answer(choice: FidelLetter) {
     if (picked || !question) return;

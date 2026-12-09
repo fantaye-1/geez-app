@@ -15,6 +15,7 @@ import {
 } from "@/lib/vocabQuiz";
 import { fetchVocabProgress, saveWordProgress, type ProgressMap } from "@/lib/progress";
 import { localDate, nextReview } from "@/lib/srs";
+import { useAnswerKeys } from "@/lib/useAnswerKeys";
 import { useUser } from "@/lib/useUser";
 
 const CORRECT_DELAY_MS = 900;
@@ -96,6 +97,9 @@ export default function VocabularyPracticePage() {
     setSaveStatus("idle");
     setPhase("playing");
   }
+
+  // Number keys answer, but only while a question is waiting for one.
+  useAnswerKeys(phase === "playing" && question && !picked ? question.choices : null, answer);
 
   function answer(choice: VocabWord) {
     if (picked || !question) return;
@@ -228,7 +232,7 @@ export default function VocabularyPracticePage() {
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2" role="group" aria-label="Answers">
-            {question.choices.map((choice) => {
+            {question.choices.map((choice, i) => {
               const isAnswer = choice.id === question.answer.id;
               const isPicked = picked?.id === choice.id;
               let tone = "border-border bg-card text-ink hover:border-gold";
@@ -241,12 +245,20 @@ export default function VocabularyPracticePage() {
                   type="button"
                   onClick={() => answer(choice)}
                   disabled={!!picked}
-                  lang={wordToMeaning ? undefined : "gez"}
-                  className={`break-words rounded-lg border-2 px-3 py-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gold ${tone} ${
+                  aria-keyshortcuts={String(i + 1)}
+                  className={`relative break-words rounded-lg border-2 px-3 sm:px-6 py-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gold ${tone} ${
                     wordToMeaning ? "font-display text-xl" : "font-ethiopic text-3xl"
                   }`}
                 >
-                  {wordToMeaning ? choice.meaning : choice.geez}
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-2 top-1.5 hidden font-mono text-xs opacity-50 sm:block"
+                  >
+                    {i + 1}
+                  </span>
+                  <span lang={wordToMeaning ? undefined : "gez"}>
+                    {wordToMeaning ? choice.meaning : choice.geez}
+                  </span>
                 </button>
               );
             })}
