@@ -8,7 +8,9 @@ import {
   VOCAB_QUESTIONS_PER_ROUND,
   buildVocabReviewRound,
   buildVocabRound,
+  buildVocabThemeRound,
   dueWords,
+  filterByTheme,
   vocabDistractors,
 } from "./vocabQuiz";
 import type { SrsState } from "./srs";
@@ -134,4 +136,44 @@ test("a review round is capped at the round size", () => {
   const round = buildVocabReviewRound(VOCABULARY, VOCABULARY, seeded(3));
   assert.equal(round.length, Math.min(VOCAB_QUESTIONS_PER_ROUND, VOCABULARY.length));
   assert.deepEqual(buildVocabReviewRound([], VOCABULARY, seeded(3)), []);
+});
+
+test("filterByTheme keeps every word for 'all' and only that theme otherwise", () => {
+  assert.deepEqual(filterByTheme(VOCABULARY, "all"), VOCABULARY);
+  for (const theme of ["scripture", "everyday"] as const) {
+    const words = filterByTheme(VOCABULARY, theme);
+    assert.ok(words.length > 0, `no ${theme} words`);
+    assert.ok(words.every((w) => w.theme === theme));
+    assert.equal(words.length, VOCABULARY.filter((w) => w.theme === theme).length);
+  }
+});
+
+test("a theme round asks only that theme's words, with 4 choices each", () => {
+  for (const theme of ["scripture", "everyday"] as const) {
+    const inTheme = VOCABULARY.filter((w) => w.theme === theme);
+    for (const seed of SEEDS) {
+      const round = buildVocabThemeRound(theme, VOCABULARY, seeded(seed));
+      assert.equal(round.length, Math.min(VOCAB_QUESTIONS_PER_ROUND, inTheme.length));
+      const ids = round.map((q) => q.answer.id);
+      assert.equal(new Set(ids).size, ids.length);
+      for (const q of round) {
+        assert.equal(q.answer.theme, theme);
+        assert.equal(q.choices.length, VOCAB_CHOICES_PER_QUESTION);
+        assert.ok(q.choices.some((c) => c.id === q.answer.id));
+      }
+    }
+  }
+});
+
+test("a tiny theme still gets 4 choices from the rest of the list", () => {
+  const words: VocabWord[] = [
+    { id: "a", geez: "ሀ", translit: "hä", meaning: "a", theme: "scripture" },
+    { id: "b", geez: "ለ", translit: "lä", meaning: "b", theme: "everyday" },
+    { id: "c", geez: "ሐ", translit: "ḥä", meaning: "c", theme: "everyday" },
+    { id: "d", geez: "መ", translit: "mä", meaning: "d", theme: "everyday" },
+  ];
+  const round = buildVocabThemeRound("scripture", words, seeded(7));
+  assert.equal(round.length, 1);
+  assert.equal(round[0].answer.id, "a");
+  assert.equal(round[0].choices.length, 4);
 });

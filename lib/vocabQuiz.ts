@@ -4,9 +4,12 @@
 
 import { shuffle, type Rng } from "./fidelQuiz";
 import { isDue, type SrsState } from "./srs";
-import { VOCABULARY, type VocabWord } from "./vocabulary";
+import { VOCABULARY, type VocabTheme, type VocabWord } from "./vocabulary";
 
 export type VocabDirection = "word-to-meaning" | "meaning-to-word";
+
+/** Practice every theme, or only one */
+export type VocabThemeFilter = VocabTheme | "all";
 
 export const VOCAB_QUESTIONS_PER_ROUND = 10;
 export const VOCAB_CHOICES_PER_QUESTION = 4;
@@ -54,6 +57,24 @@ export function buildVocabReviewRound(
   count: number = VOCAB_QUESTIONS_PER_ROUND
 ): VocabQuestion[] {
   return buildVocabRoundFromPool(due, words, rng, count);
+}
+
+/** The words from `words` in the chosen theme ("all" keeps every word). */
+export function filterByTheme(words: VocabWord[], theme: VocabThemeFilter): VocabWord[] {
+  return theme === "all" ? words : words.filter((w) => w.theme === theme);
+}
+
+/**
+ * A round that asks only words from one theme. Wrong choices come from the
+ * whole list (same theme first), so a small theme still has four choices.
+ */
+export function buildVocabThemeRound(
+  theme: VocabThemeFilter,
+  words: VocabWord[] = VOCABULARY,
+  rng: Rng = Math.random,
+  count: number = VOCAB_QUESTIONS_PER_ROUND
+): VocabQuestion[] {
+  return buildVocabRoundFromPool(filterByTheme(words, theme), words, rng, count);
 }
 
 function buildVocabRoundFromPool(

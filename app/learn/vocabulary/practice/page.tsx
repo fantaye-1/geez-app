@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { VOCABULARY, type VocabWord } from "@/lib/vocabulary";
+import { VOCAB_THEMES, VOCABULARY, type VocabWord } from "@/lib/vocabulary";
 import {
   VOCAB_QUESTIONS_PER_ROUND,
   buildVocabReviewRound,
-  buildVocabRound,
+  buildVocabThemeRound,
   dueWords,
+  filterByTheme,
   type VocabDirection,
   type VocabQuestion,
+  type VocabThemeFilter,
 } from "@/lib/vocabQuiz";
 import { fetchVocabProgress, saveWordProgress, type ProgressMap } from "@/lib/progress";
 import { localDate, nextReview } from "@/lib/srs";
@@ -31,6 +33,7 @@ export default function VocabularyPracticePage() {
 
   const [phase, setPhase] = useState<Phase>("setup");
   const [mode, setMode] = useState<Mode>("all");
+  const [theme, setTheme] = useState<VocabThemeFilter>("all");
   const [direction, setDirection] = useState<VocabDirection>("word-to-meaning");
   const [questions, setQuestions] = useState<VocabQuestion[]>([]);
   const [index, setIndex] = useState(0);
@@ -55,7 +58,11 @@ export default function VocabularyPracticePage() {
 
   // Computed from progress as it was when the page loaded or the last
   // answer was saved, so a correct review drops the word from the list.
-  const due = useMemo(() => (progress ? dueWords(progress, localDate()) : []), [progress]);
+  // Limited to the chosen theme.
+  const due = useMemo(
+    () => (progress ? filterByTheme(dueWords(progress, localDate()), theme) : []),
+    [progress, theme]
+  );
 
   // Nothing due any more (e.g. after signing out) → back to all words.
   useEffect(() => {
@@ -64,7 +71,7 @@ export default function VocabularyPracticePage() {
 
   const roundSize = Math.min(
     VOCAB_QUESTIONS_PER_ROUND,
-    mode === "review" ? due.length : VOCABULARY.length
+    mode === "review" ? due.length : filterByTheme(VOCABULARY, theme).length
   );
 
   // After an answer, pause briefly on the feedback, then move on.
@@ -82,7 +89,7 @@ export default function VocabularyPracticePage() {
   function start() {
     // Questions are random, so build them on click (not during render)
     // to avoid a server/client hydration mismatch.
-    setQuestions(mode === "review" ? buildVocabReviewRound(due) : buildVocabRound());
+    setQuestions(mode === "review" ? buildVocabReviewRound(due) : buildVocabThemeRound(theme));
     setIndex(0);
     setPicked(null);
     setMissed([]);
@@ -135,6 +142,22 @@ export default function VocabularyPracticePage() {
 
       {phase === "setup" && (
         <section className="mt-6 space-y-6">
+          <fieldset>
+            <legend className="font-mono text-xs uppercase tracking-wide text-ink/60">
+              Theme
+            </legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Choice active={theme === "all"} onClick={() => setTheme("all")}>
+                All themes
+              </Choice>
+              {VOCAB_THEMES.map((t) => (
+                <Choice key={t.id} active={theme === t.id} onClick={() => setTheme(t.id)}>
+                  {t.title}
+                </Choice>
+              ))}
+            </div>
+          </fieldset>
+
           {progress && (
             <fieldset>
               <legend className="font-mono text-xs uppercase tracking-wide text-ink/60">

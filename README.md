@@ -8,7 +8,7 @@ Built with Next.js, TypeScript, Tailwind CSS and Supabase.
 
 - **Fidel chart** (`/learn/script`): all 26 classical letter families in their seven vowel forms (182 letters). Tap any letter to see its sound, family and vowel order.
 - **Fidel practice** (`/learn/script/practice`): 10-question rounds, from letter → sound or sound → letter. Wrong choices include a look-alike family (ሀ/ሐ/ኀ, ሰ/ሠ, አ/ዐ…), so you have to read the vowel mark.
-- **Vocabulary** (`/learn/vocabulary`): the first core words, with transliteration and meaning, and a **practice quiz** (`/learn/vocabulary/practice`): 10-question rounds, word → meaning or meaning → word. Wrong choices come from the same theme first. Signed-in learners' word answers are saved with the same spaced-repetition schedule as letters, and **Review due words** quizzes only the words due today.
+- **Vocabulary** (`/learn/vocabulary`): the first core words, with transliteration and meaning, and a **practice quiz** (`/learn/vocabulary/practice`): 10-question rounds, word → meaning or meaning → word. Wrong choices come from the same theme first. Pick **All themes** or one theme (Creation and scripture, Everyday words) to practice just those words. Signed-in learners' word answers are saved with the same spaced-repetition schedule as letters, and **Review due words** quizzes only the words due today.
 
 - **Sign in by email**: one-click magic link, no password.
 - **Letter audio**: tap **Hear it** on the chart. The owner (and admins with the `audio` permission) can record any letter right in the chart with the microphone: record, listen back, save. In practice, the correct letter's recording plays after each answer (with a **Sound on/off** toggle).
