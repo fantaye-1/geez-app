@@ -50,6 +50,17 @@ export const VOCABULARY: VocabWord[] = [
   { id: "vocab-weld", geez: "ወልድ", translit: "wäld", meaning: "son, child", theme: "everyday" },
   { id: "vocab-beesi", geez: "ብእሲ", translit: "bəʾəsi", meaning: "man, husband", theme: "everyday" },
   { id: "vocab-beesit", geez: "ብእሲት", translit: "bəʾəsit", meaning: "woman, wife", theme: "everyday" },
+
+  // Batch 3: the lights and the sea of Genesis 1, life and the world, and two
+  // everyday words.
+  { id: "vocab-dehay", geez: "ፀሐይ", translit: "ḍäḥäy", meaning: "sun", theme: "scripture" },
+  { id: "vocab-warh", geez: "ወርኅ", translit: "wärḫ", meaning: "moon, month", theme: "scripture" },
+  { id: "vocab-kokab", geez: "ኮከብ", translit: "kokäb", meaning: "star", theme: "scripture" },
+  { id: "vocab-bahr", geez: "ባሕር", translit: "baḥr", meaning: "sea", theme: "scripture" },
+  { id: "vocab-heywat", geez: "ሕይወት", translit: "ḥəywät", meaning: "life", theme: "scripture" },
+  { id: "vocab-alam", geez: "ዓለም", translit: "ʿaläm", meaning: "world, age", theme: "scripture" },
+  { id: "vocab-em", geez: "እም", translit: "ʾəm", meaning: "mother", theme: "everyday" },
+  { id: "vocab-hebst", geez: "ኅብስት", translit: "ḫəbst", meaning: "bread", theme: "everyday" },
 ];
 
 export function wordsByTheme(theme: VocabTheme, words: VocabWord[] = VOCABULARY): VocabWord[] {
