@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { VOCAB_THEMES, VOCABULARY, wordsByTheme } from "@/lib/vocabulary";
-import { spellWord } from "@/lib/spelling";
+import { VOCABULARY } from "@/lib/vocabulary";
+import VocabularyThemes from "@/components/VocabularyThemes";
 
 export const metadata: Metadata = {
   title: "Vocabulary (ቃል) · Learn Ge'ez",
@@ -37,53 +37,7 @@ export default function VocabularyPage() {
         Practice these words
       </Link>
 
-      {VOCAB_THEMES.map((theme) => {
-        const words = wordsByTheme(theme.id);
-        const headingId = `theme-${theme.id}`;
-        return (
-          <section key={theme.id} className="mt-10" aria-labelledby={headingId}>
-            <h2 id={headingId} className="font-display text-2xl text-ink">
-              {theme.title}{" "}
-              <span lang="gez" className="font-ethiopic text-xl text-rubric/80">
-                {theme.ethiopic}
-              </span>
-            </h2>
-            <ul className="mt-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-              {words.map((word) => (
-                <li
-                  key={word.id}
-                  className="rounded-lg border border-border bg-card p-4"
-                  data-testid="vocab-word"
-                >
-                  <p lang="gez" className="break-words font-ethiopic text-3xl text-rubric">
-                    {word.geez}
-                  </p>
-                  <ol
-                    className="mt-2 flex flex-wrap gap-1"
-                    aria-label={`Letters of ${word.translit}`}
-                    data-testid="vocab-spelling"
-                  >
-                    {spellWord(word.geez).map((letter, i) => (
-                      <li
-                        key={i}
-                        className="flex min-w-[2.25rem] flex-col items-center rounded border border-border/70 px-1.5 py-0.5"
-                        title={`${letter.family.name}, ${letter.order.name} (order ${letter.order.order})`}
-                      >
-                        <span lang="gez" className="font-ethiopic text-base text-ink" aria-hidden="true">
-                          {letter.char}
-                        </span>
-                        <span className="font-mono text-xs text-ink/60">{letter.sound}</span>
-                      </li>
-                    ))}
-                  </ol>
-                  <p className="mt-2 font-mono text-sm text-ink/70">{word.translit}</p>
-                  <p className="mt-1 text-ink">{word.meaning}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      <VocabularyThemes />
     </main>
   );
 }
