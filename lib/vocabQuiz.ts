@@ -77,6 +77,19 @@ export function buildVocabThemeRound(
   return buildVocabRoundFromPool(filterByTheme(words, theme), words, rng, count);
 }
 
+/**
+ * A round that asks again every word missed in the last round, each once
+ * (not capped at the round size). Wrong choices come from the whole list.
+ */
+export function buildVocabRetryRound(
+  missed: VocabWord[],
+  words: VocabWord[] = VOCABULARY,
+  rng: Rng = Math.random
+): VocabQuestion[] {
+  const unique = missed.filter((w, i) => missed.findIndex((m) => m.id === w.id) === i);
+  return buildVocabRoundFromPool(unique, words, rng, unique.length);
+}
+
 function buildVocabRoundFromPool(
   pool: VocabWord[],
   words: VocabWord[],

@@ -6,6 +6,7 @@ import { VOCABULARY, type VocabWord } from "./vocabulary";
 import {
   VOCAB_CHOICES_PER_QUESTION,
   VOCAB_QUESTIONS_PER_ROUND,
+  buildVocabRetryRound,
   buildVocabReviewRound,
   buildVocabRound,
   buildVocabThemeRound,
@@ -176,4 +177,28 @@ test("a tiny theme still gets 4 choices from the rest of the list", () => {
   assert.equal(round.length, 1);
   assert.equal(round[0].answer.id, "a");
   assert.equal(round[0].choices.length, 4);
+});
+
+test("a retry round asks every missed word exactly once, with 4 choices", () => {
+  const missed = [VOCABULARY[0], VOCABULARY[3], VOCABULARY[0], VOCABULARY[7]];
+  for (const seed of SEEDS) {
+    const round = buildVocabRetryRound(missed, VOCABULARY, seeded(seed));
+    const ids = round.map((q) => q.answer.id).sort();
+    assert.deepEqual(ids, [VOCABULARY[0].id, VOCABULARY[3].id, VOCABULARY[7].id].sort());
+    for (const q of round) {
+      assert.equal(q.choices.length, VOCAB_CHOICES_PER_QUESTION);
+      assert.ok(q.choices.some((c) => c.id === q.answer.id));
+      assert.equal(new Set(q.choices.map((c) => c.id)).size, q.choices.length);
+    }
+  }
+});
+
+test("a retry round is not capped at the round size", () => {
+  const missed = VOCABULARY.slice(0, VOCAB_QUESTIONS_PER_ROUND + 2);
+  const round = buildVocabRetryRound(missed, VOCABULARY, seeded(1));
+  assert.equal(round.length, missed.length);
+});
+
+test("a retry round with nothing missed is empty", () => {
+  assert.deepEqual(buildVocabRetryRound([], VOCABULARY, seeded(1)), []);
 });
