@@ -141,7 +141,7 @@ test("a review round is capped at the round size", () => {
 
 test("filterByTheme keeps every word for 'all' and only that theme otherwise", () => {
   assert.deepEqual(filterByTheme(VOCABULARY, "all"), VOCABULARY);
-  for (const theme of ["scripture", "everyday"] as const) {
+  for (const theme of ["scripture", "everyday", "body"] as const) {
     const words = filterByTheme(VOCABULARY, theme);
     assert.ok(words.length > 0, `no ${theme} words`);
     assert.ok(words.every((w) => w.theme === theme));
@@ -150,7 +150,7 @@ test("filterByTheme keeps every word for 'all' and only that theme otherwise", (
 });
 
 test("a theme round asks only that theme's words, with 4 choices each", () => {
-  for (const theme of ["scripture", "everyday"] as const) {
+  for (const theme of ["scripture", "everyday", "body"] as const) {
     const inTheme = VOCABULARY.filter((w) => w.theme === theme);
     for (const seed of SEEDS) {
       const round = buildVocabThemeRound(theme, VOCABULARY, seeded(seed));
