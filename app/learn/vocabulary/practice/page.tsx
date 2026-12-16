@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { VOCAB_THEMES, VOCABULARY, type VocabWord } from "@/lib/vocabulary";
 import {
   VOCAB_QUESTIONS_PER_ROUND,
+  buildVocabRetryRound,
   buildVocabReviewRound,
   buildVocabThemeRound,
   dueWords,
@@ -90,7 +91,16 @@ export default function VocabularyPracticePage() {
   function start() {
     // Questions are random, so build them on click (not during render)
     // to avoid a server/client hydration mismatch.
-    setQuestions(mode === "review" ? buildVocabReviewRound(due) : buildVocabThemeRound(theme));
+    begin(mode === "review" ? buildVocabReviewRound(due) : buildVocabThemeRound(theme));
+  }
+
+  /** Ask again only the words missed in the round that just ended. */
+  function retryMissed() {
+    begin(buildVocabRetryRound(missed));
+  }
+
+  function begin(round: VocabQuestion[]) {
+    setQuestions(round);
     setIndex(0);
     setPicked(null);
     setMissed([]);
@@ -317,6 +327,15 @@ export default function VocabularyPracticePage() {
           )}
 
           <div className="mt-8 flex flex-wrap justify-center gap-3">
+            {missed.length > 0 && (
+              <button
+                type="button"
+                onClick={retryMissed}
+                className="rounded-md bg-rubric px-5 py-2.5 font-display text-parchment hover:bg-rubric/90"
+              >
+                Practice missed words ({missed.length})
+              </button>
+            )}
             <button
               type="button"
               onClick={start}
