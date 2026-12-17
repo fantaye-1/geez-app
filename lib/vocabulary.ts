@@ -8,7 +8,7 @@
 // Only add a word when you're sure of its spelling and meaning in Ge'ez
 // (not only in Amharic). Ids are stable: they become progress content ids.
 
-export type VocabTheme = "scripture" | "everyday";
+export type VocabTheme = "scripture" | "everyday" | "body";
 
 export type VocabWord = {
   /** Stable id, used as the progress-table content_id, e.g. "vocab-qal" */
@@ -25,6 +25,7 @@ export type VocabWord = {
 export const VOCAB_THEMES: { id: VocabTheme; title: string; ethiopic: string }[] = [
   { id: "scripture", title: "Creation and scripture", ethiopic: "ሰማይ ወምድር" },
   { id: "everyday", title: "Everyday words", ethiopic: "ቤት" },
+  { id: "body", title: "The body", ethiopic: "ሥጋ" },
 ];
 
 /** Batch 1: ten very common words (the first five open Genesis 1). */
@@ -61,6 +62,18 @@ export const VOCABULARY: VocabWord[] = [
   { id: "vocab-alam", geez: "ዓለም", translit: "ʿaläm", meaning: "world, age", theme: "scripture" },
   { id: "vocab-em", geez: "እም", translit: "ʾəm", meaning: "mother", theme: "everyday" },
   { id: "vocab-hebst", geez: "ኅብስት", translit: "ḫəbst", meaning: "bread", theme: "everyday" },
+
+  // Batch 4: the body (three of these, ርእስ, ዐይን and አፍ, are also the names
+  // of Fidel letters), and the soul.
+  { id: "vocab-res", geez: "ርእስ", translit: "rəʾs", meaning: "head", theme: "body" },
+  { id: "vocab-ayn", geez: "ዐይን", translit: "ʿäyn", meaning: "eye", theme: "body" },
+  { id: "vocab-ezn", geez: "እዝን", translit: "ʾəzn", meaning: "ear", theme: "body" },
+  { id: "vocab-af", geez: "አፍ", translit: "ʾaf", meaning: "mouth", theme: "body" },
+  { id: "vocab-ed", geez: "እድ", translit: "ʾəd", meaning: "hand", theme: "body" },
+  { id: "vocab-egr", geez: "እግር", translit: "ʾəgr", meaning: "foot", theme: "body" },
+  { id: "vocab-dam", geez: "ደም", translit: "däm", meaning: "blood", theme: "body" },
+  { id: "vocab-sega", geez: "ሥጋ", translit: "śəga", meaning: "flesh, body", theme: "body" },
+  { id: "vocab-nafs", geez: "ነፍስ", translit: "näfs", meaning: "soul", theme: "scripture" },
 ];
 
 export function wordsByTheme(theme: VocabTheme, words: VocabWord[] = VOCABULARY): VocabWord[] {
