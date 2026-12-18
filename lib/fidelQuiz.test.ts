@@ -6,6 +6,7 @@ import {
   CHOICES_PER_QUESTION,
   LETTER_SETS,
   QUESTIONS_PER_ROUND,
+  buildRetryRound,
   buildReviewRound,
   buildRound,
   distractorsFor,
@@ -151,4 +152,37 @@ test("review round only asks the due letters, and fewer than 10 is fine", () => 
 test("review round caps at 10 when many letters are due", () => {
   const due = familiesFor(set("all")).map((f) => letterFor(f, VOWEL_ORDERS[0]));
   assert.equal(buildReviewRound(due, seeded(3)).length, QUESTIONS_PER_ROUND);
+});
+
+test("retry round asks every missed letter exactly once", () => {
+  const missed = [letter("hoy", 2), letter("res", 5), letter("hoy", 2), letter("sat", 1)];
+  for (const seed of SEEDS) {
+    const round = buildRetryRound(missed, set("beginner"), seeded(seed));
+    assert.deepEqual(
+      round.map((q) => q.answer.id).sort(),
+      [missed[0].id, missed[1].id, missed[3].id].sort()
+    );
+  }
+  assert.deepEqual(buildRetryRound([], set("beginner"), seeded(1)), []);
+});
+
+test("retry round keeps wrong choices inside the set being practiced", () => {
+  const families = familiesFor(set("beginner")).map((f) => f.id);
+  // ረ's look-alike (ፈ) and one of ሀ's (ኀ) are outside this set.
+  const missed = [letter("res", 5), letter("hoy", 2)];
+  for (const seed of SEEDS) {
+    for (const q of buildRetryRound(missed, set("beginner"), seeded(seed))) {
+      assert.equal(new Set(q.choices.map((c) => c.id)).size, CHOICES_PER_QUESTION);
+      assert.ok(q.choices.some((c) => c.id === q.answer.id));
+      for (const c of q.choices) assert.ok(families.includes(c.family.id), c.id);
+    }
+  }
+});
+
+test("retry after a review round draws wrong choices from every family", () => {
+  // ፈ isn't in the beginner set, but is ረ's look-alike in the full chart.
+  for (const seed of SEEDS) {
+    const [q] = buildRetryRound([letter("res", 5)], undefined, seeded(seed));
+    assert.ok(q.choices.some((c) => c.family.id === "af"));
+  }
 });
