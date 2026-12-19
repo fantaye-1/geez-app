@@ -6,6 +6,7 @@ import { FIDEL_LETTERS, type FidelLetter } from "@/lib/fidel";
 import {
   LETTER_SETS,
   QUESTIONS_PER_ROUND,
+  buildRetryRound,
   buildReviewRound,
   buildRound,
   type QuizDirection,
@@ -119,7 +120,16 @@ export default function FidelPracticePage() {
     // Questions are random, so build them on click (not during render)
     // to avoid a server/client hydration mismatch.
     const set = LETTER_SETS.find((s) => s.id === mode);
-    setQuestions(set ? buildRound(set) : buildReviewRound(dueLetters));
+    begin(set ? buildRound(set) : buildReviewRound(dueLetters));
+  }
+
+  /** Ask again only the letters missed in the round that just ended. */
+  function retryMissed() {
+    begin(buildRetryRound(missed, LETTER_SETS.find((s) => s.id === mode)));
+  }
+
+  function begin(round: QuizQuestion[]) {
+    setQuestions(round);
     setIndex(0);
     setPicked(null);
     setMissed([]);
@@ -358,6 +368,15 @@ export default function FidelPracticePage() {
           )}
 
           <div className="mt-8 flex flex-wrap justify-center gap-3">
+            {missed.length > 0 && (
+              <button
+                type="button"
+                onClick={retryMissed}
+                className="rounded-md bg-rubric px-5 py-2.5 font-display text-parchment hover:bg-rubric/90"
+              >
+                Practice missed letters ({missed.length})
+              </button>
+            )}
             <button
               type="button"
               onClick={start}

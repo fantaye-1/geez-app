@@ -119,6 +119,21 @@ export function buildReviewRound(
 }
 
 /**
+ * A round that asks again every letter missed in the last round, each once.
+ * Pass the set that was being practiced so wrong choices stay inside it;
+ * without one (a review round) they come from every family.
+ */
+export function buildRetryRound(
+  missed: FidelLetter[],
+  set?: LetterSet,
+  rng: Rng = Math.random
+): QuizQuestion[] {
+  const unique = missed.filter((l, i) => missed.findIndex((m) => m.id === l.id) === i);
+  const families = set ? familiesFor(set) : FIDEL_FAMILIES;
+  return buildRoundFromPool(unique, families, rng, unique.length);
+}
+
+/**
  * Up to `count` distinct answers from `pool`; wrong choices come from
  * `families`.
  */
