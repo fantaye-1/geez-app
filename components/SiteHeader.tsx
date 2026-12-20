@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
-import { displayName, useUser } from "@/lib/useUser";
+import { displayName } from "@/lib/authUser";
+import { useUser } from "@/lib/useUser";
 
 export default function SiteHeader() {
   const { user, loading } = useUser();

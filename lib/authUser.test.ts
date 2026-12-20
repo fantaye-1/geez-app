@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { User } from "@supabase/supabase-js";
 
-import { stableUser } from "./authUser";
+import { displayName, stableUser } from "./authUser";
 
 function user(overrides: Partial<User> = {}): User {
   return {
@@ -39,4 +39,21 @@ test("handles signing in and out", () => {
   assert.equal(stableUser(null, next), next);
   assert.equal(stableUser(user(), null), null);
   assert.equal(stableUser(null, null), null);
+});
+
+test("shows the full name, then the username, then the email", () => {
+  assert.equal(displayName(user()), "Abebe");
+  assert.equal(
+    displayName(
+      user({ email: "anbesaw@users.geez-app.invalid", user_metadata: { username: "anbesaw" } })
+    ),
+    "anbesaw"
+  );
+  assert.equal(displayName(user({ user_metadata: {} })), "a@example.com");
+  assert.equal(displayName(user({ email: undefined, user_metadata: {} })), "Learner");
+});
+
+test("never shows the made-up email behind a username account", () => {
+  const u = user({ email: "anbesaw@users.geez-app.invalid", user_metadata: { full_name: " " } });
+  assert.equal(displayName(u), "anbesaw");
 });

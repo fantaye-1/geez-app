@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { FIDEL_LETTERS } from "@/lib/fidel";
 import { fetchScriptProgress, type ProgressMap } from "@/lib/progress";
 import { isDue, localDate } from "@/lib/srs";
-import { displayName, useUser } from "@/lib/useUser";
+import { displayName } from "@/lib/authUser";
+import { useUser } from "@/lib/useUser";
 import { supabase } from "@/lib/supabaseClient";
 
 type Lesson = {
