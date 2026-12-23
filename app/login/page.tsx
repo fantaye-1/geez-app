@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
-import { displayName, useUser } from "@/lib/useUser";
+import { displayName } from "@/lib/authUser";
+import { CONNECTION_PROBLEM, signInErrorMessage } from "@/lib/signInError";
+import { useUser } from "@/lib/useUser";
 import {
   normalizeUsername,
   passwordError,
@@ -103,7 +106,10 @@ export default function LoginPage() {
           </div>
         ) : (
           <div className="space-y-6">
-            <UsernamePasswordForm onError={(message) => setStatus({ kind: "error", message })} />
+            <UsernamePasswordForm
+              onStart={() => setStatus({ kind: "idle" })}
+              onError={(message) => setStatus({ kind: "error", message })}
+            />
 
             {isGoogleSignInEnabled && (
               <>
@@ -173,7 +179,14 @@ export default function LoginPage() {
 }
 
 /** Username + password sign-in/sign-up — no email involved at all. */
-function UsernamePasswordForm({ onError }: { onError: (message: string) => void }) {
+function UsernamePasswordForm({
+  onStart,
+  onError,
+}: {
+  /** A new attempt began, or the form switched modes: clear the old error */
+  onStart: () => void;
+  onError: (message: string) => void;
+}) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -184,6 +197,7 @@ function UsernamePasswordForm({ onError }: { onError: (message: string) => void 
     e.preventDefault();
     if (!supabase) return;
     setFieldError(null);
+    onStart();
 
     const uError = usernameError(username);
     if (uError) return setFieldError(uError);
@@ -193,8 +207,20 @@ function UsernamePasswordForm({ onError }: { onError: (message: string) => void 
     }
 
     setWorking(true);
-    const normalized = normalizeUsername(username);
+    try {
+      const message = await attempt(supabase, normalizeUsername(username));
+      if (message) onError(message);
+    } catch {
+      // fetch() throws when there's no connection. Without this the button
+      // stayed on "Working…" until the page was reloaded.
+      onError(CONNECTION_PROBLEM);
+    } finally {
+      setWorking(false);
+    }
+  }
 
+  /** Sign up and/or sign in. Returns a message to show, or null if it worked. */
+  async function attempt(client: SupabaseClient, normalized: string): Promise<string | null> {
     if (mode === "signup") {
       // Goes through our own /api/signup route (service-role admin
       // create), not supabase.auth.signUp() directly — see that route
@@ -207,34 +233,32 @@ function UsernamePasswordForm({ onError }: { onError: (message: string) => void 
         body: JSON.stringify({ username: normalized, password }),
       });
       const body: { error?: string } = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setWorking(false);
-        return onError(body.error ?? "Couldn't create that account.");
-      }
+      if (!res.ok) return body.error ?? "Couldn't create that account.";
       // Account exists and is already confirmed — sign in for real.
-      const { error } = await supabase.auth.signInWithPassword({
+      const { error } = await client.auth.signInWithPassword({
         email: syntheticEmail(normalized),
         password,
       });
-      setWorking(false);
-      if (error) onError(error.message);
-      return;
+      return error ? signInErrorMessage(error) : null;
     }
 
-    const { data: foundEmail, error: lookupError } = await supabase.rpc(
+    const { data: foundEmail, error: lookupError, status } = await client.rpc(
       "email_for_username",
       { p_username: normalized }
     );
-    if (lookupError || !foundEmail) {
-      setWorking(false);
-      return onError("No account with that username.");
-    }
-    const { error } = await supabase.auth.signInWithPassword({
+    if (lookupError) return signInErrorMessage({ message: lookupError.message, status });
+    if (!foundEmail) return "No account with that username.";
+    const { error } = await client.auth.signInWithPassword({
       email: foundEmail,
       password,
     });
-    setWorking(false);
-    if (error) onError("Incorrect username or password.");
+    return error ? signInErrorMessage(error) : null;
+  }
+
+  function switchMode(next: "signin" | "signup") {
+    setMode(next);
+    setFieldError(null);
+    onStart();
   }
 
   return (
@@ -242,15 +266,19 @@ function UsernamePasswordForm({ onError }: { onError: (message: string) => void 
       <div className="flex gap-4 font-mono text-xs uppercase tracking-wide">
         <button
           type="button"
-          onClick={() => setMode("signin")}
-          className={mode === "signin" ? "text-rubric" : "text-ink/50"}
+          onClick={() => switchMode("signin")}
+          disabled={working}
+          aria-pressed={mode === "signin"}
+          className={mode === "signin" ? "text-rubric underline underline-offset-4" : "text-ink/60"}
         >
           Sign in
         </button>
         <button
           type="button"
-          onClick={() => setMode("signup")}
-          className={mode === "signup" ? "text-rubric" : "text-ink/50"}
+          onClick={() => switchMode("signup")}
+          disabled={working}
+          aria-pressed={mode === "signup"}
+          className={mode === "signup" ? "text-rubric underline underline-offset-4" : "text-ink/60"}
         >
           Create account
         </button>
@@ -324,8 +352,10 @@ function SignedIn({ userId, name }: { userId: string; name: string }) {
       .select("username")
       .eq("id", userId)
       .maybeSingle()
-      .then(({ data }) => {
-        if (!active) return;
+      .then(({ data, error }) => {
+        // Couldn't check? Don't ask someone who may already have a username
+        // to set one: the form below would also replace their password.
+        if (!active || error) return;
         setHasUsername(Boolean(data?.username));
         setChecked(true);
       });

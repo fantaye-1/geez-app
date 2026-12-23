@@ -11,7 +11,7 @@ Built with Next.js, TypeScript, Tailwind CSS and Supabase.
 - **Vocabulary** (`/learn/vocabulary`): the first core words, with transliteration and meaning, and a **practice quiz** (`/learn/vocabulary/practice`): 10-question rounds, word → meaning or meaning → word. Wrong choices come from the same theme first. Pick **All themes** or one theme (Creation and scripture, Everyday words, The body) to practice just those words. Signed-in learners' word answers are saved with the same spaced-repetition schedule as letters, and **Review due words** quizzes only the words due today. On the word list, each card shows whether you've mastered the word, are still learning it, or have it due, like the dots on the Fidel chart.
 - **Retry what you missed**: after a round in either quiz, one button starts a short round with only the letters or words you got wrong.
 - **Keyboard answers**: in both quizzes, press **1**–**4** to pick an answer.
-- **Sign in by email**: one-click magic link, no password.
+- **Sign in with a username and password**: no email needed. A one-click email link works too.
 - **Letter audio**: tap **Hear it** on the chart. The owner (and admins with the `audio` permission) can record any letter right in the chart with the microphone: record, listen back, save. In practice, the correct letter's recording plays after each answer (with a **Sound on/off** toggle).
 - **Saved progress with spaced repetition**: every answer is saved. Letters you miss come back tomorrow, and letters you know come back after 3 days, ~8 days, ~3 weeks and so on. A letter counts as *mastered* after three on-time correct reviews. **Review due letters** quizzes only what's due today, and the chart marks mastered letters with a gold dot.
 
@@ -55,6 +55,7 @@ Everything except saving progress works without an account.
    - Create a project at [supabase.com](https://supabase.com).
    - In the **SQL editor**, run [`supabase/setup.sql`](supabase/setup.sql). It creates the `profiles` and `progress` tables, their row-level security policies, and the trigger that creates a profile on sign-up.
    - Already ran an older copy of `setup.sql`? Also run [`supabase/fix-001-profile-permissions.sql`](supabase/fix-001-profile-permissions.sql) and [`supabase/fix-003-progress-integrity.sql`](supabase/fix-003-progress-integrity.sql) once.
+   - For username + password sign-in, run [`supabase/fix-004-username-auth.sql`](supabase/fix-004-username-auth.sql) once (new setups too; it isn't part of `setup.sql`), and set `SUPABASE_SERVICE_ROLE_KEY` in step 3.
    - For letter audio, run [`supabase/fix-002-letter-audio.sql`](supabase/fix-002-letter-audio.sql). To record, make yourself owner once in the SQL editor: `update profiles set role = 'owner' where email = 'you@example.com';`
    - Under **Authentication → URL Configuration**, add `http://localhost:3000` (and your live URL) to **Redirect URLs**, so the sign-in link brings you back to the app.
    - Optional, **Google sign-in**: in Google Cloud Console create an OAuth client ID (type *Web application*) and add `https://<your-project-id>.supabase.co/auth/v1/callback` as an authorized redirect URI. Paste its client ID and secret into Supabase → **Authentication → Providers → Google** and enable it. Then set `NEXT_PUBLIC_GOOGLE_SIGNIN=true` in `.env.local` (and in Vercel) to show the **Continue with Google** button.
@@ -63,7 +64,7 @@ Everything except saving progress works without an account.
    ```bash
    cp .env.example .env.local
    ```
-   Paste your **Project URL** and **anon public key** from Supabase → Project Settings → API. `.env.local` is git-ignored. Never put the `service_role` key in a `NEXT_PUBLIC_` variable.
+   Paste your **Project URL** and **anon public key** from Supabase → Project Settings → API. `.env.local` is git-ignored. To let people create username accounts, also paste the `service_role` key as `SUPABASE_SERVICE_ROLE_KEY` (and add it in Vercel). It must stay server-only: never put it in a `NEXT_PUBLIC_` variable.
 
 4. **Run it**
    ```bash
@@ -88,7 +89,8 @@ Import the repo at [vercel.com/new](https://vercel.com/new), add `NEXT_PUBLIC_SU
 ```
 app/
   page.tsx                     Home page
-  login/page.tsx               Email sign-in
+  login/page.tsx               Username, Google and email sign-in
+  api/signup/route.ts          Creates username accounts (server-side)
   learn/script/page.tsx        Fidel chart
   learn/script/practice/       Practice quiz
   learn/vocabulary/            Word list and practice quiz
@@ -109,6 +111,9 @@ lib/
   answerKeys.ts                Maps number keys to quiz choices
   useAnswerKeys.ts             Number-key answering hook, shared by both quizzes
   useUser.ts                   Current-user hook
+  authUser.ts                  Stable user object and the name to show for it
+  username.ts                  Username and password rules
+  signInError.ts               Plain-language sign-in error messages
   supabaseClient.ts            Supabase client (null when not configured)
 supabase/
   setup.sql                    Database schema and security policies

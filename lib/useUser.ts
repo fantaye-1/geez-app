@@ -60,9 +60,3 @@ export function useUser(): UserState {
 
   return state;
 }
-
-/** A friendly name for the header: their full name, else their email. */
-export function displayName(user: User): string {
-  const name = user.user_metadata?.full_name;
-  return typeof name === "string" && name.trim() ? name.trim() : user.email ?? "Learner";
-}
