@@ -1,18 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { VOCAB_THEMES, VOCABULARY, wordsByTheme } from "@/lib/vocabulary";
+import { searchWords } from "@/lib/vocabSearch";
 import { spellWord } from "@/lib/spelling";
 import { fetchVocabProgress, type ProgressMap } from "@/lib/progress";
 import { localDate } from "@/lib/srs";
 import { wordMark } from "@/lib/wordMark";
 import { useUser } from "@/lib/useUser";
 
-/** The word cards, grouped by theme. Signed-in learners also see which
+/** The word cards, grouped by theme, with a search box. Signed-in learners also see which
  *  words they've practiced, mastered, or have due, like the Fidel chart. */
 export default function VocabularyThemes() {
   const { user } = useUser();
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<ProgressMap | null>(null);
   useEffect(() => {
     setProgress(null);
@@ -25,6 +28,14 @@ export default function VocabularyThemes() {
       active = false;
     };
   }, [user]);
+
+  const searching = query.trim() !== "";
+  const found = searchWords(query);
+
+  function clearSearch() {
+    setQuery("");
+    searchRef.current?.focus();
+  }
 
   const today = localDate();
   const marks = progress
@@ -56,11 +67,45 @@ export default function VocabularyThemes() {
         </p>
       )}
 
+      <div className="mt-6 max-w-md">
+        <label htmlFor="vocab-search" className="block text-sm text-ink/80">
+          Find a word
+        </label>
+        <input
+          ref={searchRef}
+          id="vocab-search"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            // While an Ethiopic keyboard is composing a letter, Escape belongs to it.
+            if (e.key === "Escape" && !e.nativeEvent.isComposing) setQuery("");
+          }}
+          placeholder="light, berhan or ብርሃን"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          className="mt-1 w-full rounded-md border border-border bg-card px-3 py-2 font-ethiopic text-base text-ink placeholder:text-ink/50"
+        />
+        <p role="status" className="mt-2 min-h-[1.25rem] text-sm text-ink/70">
+          {searching &&
+            (found.length === 0
+              ? `No words match “${query.trim()}”.`
+              : `${found.length} ${found.length === 1 ? "word" : "words"} found`)}
+        </p>
+        {searching && found.length === 0 && (
+          <button type="button" onClick={clearSearch} className="text-rubric underline">
+            Show all words
+          </button>
+        )}
+      </div>
+
       {VOCAB_THEMES.map((theme) => {
-        const words = wordsByTheme(theme.id);
+        const words = wordsByTheme(theme.id, found);
+        if (words.length === 0) return null;
         const headingId = `theme-${theme.id}`;
         return (
-          <section key={theme.id} className="mt-10" aria-labelledby={headingId}>
+          <section key={theme.id} className="mt-8" aria-labelledby={headingId}>
             <h2 id={headingId} className="font-display text-2xl text-ink">
               {theme.title}{" "}
               <span lang="gez" className="font-ethiopic text-xl text-rubric/80">
