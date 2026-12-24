@@ -8,7 +8,7 @@
 // Only add a word when you're sure of its spelling and meaning in Ge'ez
 // (not only in Amharic). Ids are stable: they become progress content ids.
 
-export type VocabTheme = "scripture" | "everyday" | "body";
+export type VocabTheme = "scripture" | "everyday" | "body" | "nature";
 
 export type VocabWord = {
   /** Stable id, used as the progress-table content_id, e.g. "vocab-qal" */
@@ -26,6 +26,7 @@ export const VOCAB_THEMES: { id: VocabTheme; title: string; ethiopic: string }[]
   { id: "scripture", title: "Creation and scripture", ethiopic: "ሰማይ ወምድር" },
   { id: "everyday", title: "Everyday words", ethiopic: "ቤት" },
   { id: "body", title: "The body", ethiopic: "ሥጋ" },
+  { id: "nature", title: "Nature", ethiopic: "እሳት ወማይ" },
 ];
 
 /** Batch 1: ten very common words (the first five open Genesis 1). */
@@ -74,6 +75,18 @@ export const VOCABULARY: VocabWord[] = [
   { id: "vocab-dam", geez: "ደም", translit: "däm", meaning: "blood", theme: "body" },
   { id: "vocab-sega", geez: "ሥጋ", translit: "śəga", meaning: "flesh, body", theme: "body" },
   { id: "vocab-nafs", geez: "ነፍስ", translit: "näfs", meaning: "soul", theme: "scripture" },
+
+  // Batch 5: nature, fire, wind and rain, and the trees, fruit and birds of
+  // Genesis 1. ዕፅ and ዖፍ start with ዐ (ʿ), like ዐይን. (ዕፅ is vocab-eds because
+  // vocab-ed is already እድ, hand.)
+  { id: "vocab-esat", geez: "እሳት", translit: "ʾəsat", meaning: "fire", theme: "nature" },
+  { id: "vocab-nafas", geez: "ነፋስ", translit: "näfas", meaning: "wind", theme: "nature" },
+  { id: "vocab-zenam", geez: "ዝናም", translit: "zənam", meaning: "rain", theme: "nature" },
+  { id: "vocab-debr", geez: "ደብር", translit: "däbr", meaning: "mountain", theme: "nature" },
+  { id: "vocab-ebn", geez: "እብን", translit: "ʾəbn", meaning: "stone", theme: "nature" },
+  { id: "vocab-eds", geez: "ዕፅ", translit: "ʿəḍ", meaning: "tree, wood", theme: "nature" },
+  { id: "vocab-fere", geez: "ፍሬ", translit: "fəre", meaning: "fruit", theme: "nature" },
+  { id: "vocab-of", geez: "ዖፍ", translit: "ʿof", meaning: "bird, birds", theme: "nature" },
 ];
 
 export function wordsByTheme(theme: VocabTheme, words: VocabWord[] = VOCABULARY): VocabWord[] {

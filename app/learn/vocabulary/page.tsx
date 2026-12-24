@@ -5,7 +5,7 @@ import VocabularyThemes from "@/components/VocabularyThemes";
 
 export const metadata: Metadata = {
   title: "Vocabulary (ቃል) · Learn Ge'ez",
-  description: "Core Ge'ez words from scripture, everyday use and the body, with transliteration and meaning.",
+  description: "Core Ge'ez words from scripture, everyday use, the body and nature, with transliteration and meaning.",
 };
 
 export default function VocabularyPage() {
