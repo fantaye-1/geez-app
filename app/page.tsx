@@ -32,7 +32,7 @@ const LESSONS: Lesson[] = [
   {
     title: "Vocabulary",
     ethiopic: "ቃል",
-    description: "Core words from prayer, scripture, everyday use, the body and nature, each with transliteration and meaning.",
+    description: "Core words from prayer, scripture, everyday use, the body, nature and animals, each with transliteration and meaning.",
     href: "/learn/vocabulary",
   },
   {

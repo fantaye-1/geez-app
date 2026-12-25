@@ -8,7 +8,7 @@
 // Only add a word when you're sure of its spelling and meaning in Ge'ez
 // (not only in Amharic). Ids are stable: they become progress content ids.
 
-export type VocabTheme = "scripture" | "everyday" | "body" | "nature";
+export type VocabTheme = "scripture" | "everyday" | "body" | "nature" | "animals";
 
 export type VocabWord = {
   /** Stable id, used as the progress-table content_id, e.g. "vocab-qal" */
@@ -27,6 +27,7 @@ export const VOCAB_THEMES: { id: VocabTheme; title: string; ethiopic: string }[]
   { id: "everyday", title: "Everyday words", ethiopic: "ቤት" },
   { id: "body", title: "The body", ethiopic: "ሥጋ" },
   { id: "nature", title: "Nature", ethiopic: "እሳት ወማይ" },
+  { id: "animals", title: "Animals", ethiopic: "አንበሳ" },
 ];
 
 /** Batch 1: ten very common words (the first five open Genesis 1). */
@@ -87,6 +88,15 @@ export const VOCABULARY: VocabWord[] = [
   { id: "vocab-eds", geez: "ዕፅ", translit: "ʿəḍ", meaning: "tree, wood", theme: "nature" },
   { id: "vocab-fere", geez: "ፍሬ", translit: "fəre", meaning: "fruit", theme: "nature" },
   { id: "vocab-of", geez: "ዖፍ", translit: "ʿof", meaning: "bird, birds", theme: "nature" },
+
+  // Batch 6: animals. ዓሣ starts with ዓ (ʿa, 4th order of ዐ) and ends with ሣ
+  // (śa), like ሥጋ; በግዕ ends with ዕ (ʿ, 6th order of ዐ).
+  { id: "vocab-anbasa", geez: "አንበሳ", translit: "ʾanbäsa", meaning: "lion", theme: "animals" },
+  { id: "vocab-feres", geez: "ፈረስ", translit: "färäs", meaning: "horse", theme: "animals" },
+  { id: "vocab-kalb", geez: "ከልብ", translit: "kälb", meaning: "dog", theme: "animals" },
+  { id: "vocab-bag", geez: "በግዕ", translit: "bägʿ", meaning: "sheep", theme: "animals" },
+  { id: "vocab-gamal", geez: "ገመል", translit: "gämäl", meaning: "camel", theme: "animals" },
+  { id: "vocab-asa", geez: "ዓሣ", translit: "ʿaśa", meaning: "fish", theme: "animals" },
 ];
 
 export function wordsByTheme(theme: VocabTheme, words: VocabWord[] = VOCABULARY): VocabWord[] {
