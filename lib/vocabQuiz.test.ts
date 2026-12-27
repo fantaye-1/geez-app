@@ -12,6 +12,8 @@ import {
   buildVocabThemeRound,
   dueWords,
   filterByTheme,
+  practiceHref,
+  themeFromParam,
   vocabDistractors,
 } from "./vocabQuiz";
 import type { SrsState } from "./srs";
@@ -201,4 +203,27 @@ test("a retry round is not capped at the round size", () => {
 
 test("a retry round with nothing missed is empty", () => {
   assert.deepEqual(buildVocabRetryRound([], VOCABULARY, seeded(1)), []);
+});
+
+test("themeFromParam: known theme ids pick that theme", () => {
+  for (const t of VOCAB_THEMES) assert.equal(themeFromParam(t.id), t.id);
+  assert.equal(themeFromParam(" Body "), "body");
+});
+
+test("themeFromParam: missing or unknown values mean all themes", () => {
+  assert.equal(themeFromParam(null), "all");
+  assert.equal(themeFromParam(undefined), "all");
+  assert.equal(themeFromParam(""), "all");
+  assert.equal(themeFromParam("all"), "all");
+  assert.equal(themeFromParam("animals"), "all");
+  assert.equal(themeFromParam("toString"), "all");
+});
+
+test("practiceHref round-trips through themeFromParam", () => {
+  assert.equal(practiceHref("all"), "/learn/vocabulary/practice");
+  for (const t of VOCAB_THEMES) {
+    const href = practiceHref(t.id);
+    const param = new URL(href, "https://example.com").searchParams.get("theme");
+    assert.equal(themeFromParam(param), t.id);
+  }
 });

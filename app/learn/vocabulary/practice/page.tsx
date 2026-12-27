@@ -10,6 +10,7 @@ import {
   buildVocabThemeRound,
   dueWords,
   filterByTheme,
+  themeFromParam,
   type VocabDirection,
   type VocabQuestion,
   type VocabThemeFilter,
@@ -57,6 +58,12 @@ export default function VocabularyPracticePage() {
       active = false;
     };
   }, [user]);
+
+  // /learn/vocabulary/practice?theme=body opens with that theme picked.
+  // Read after mount (not during render) so server and client HTML match.
+  useEffect(() => {
+    setTheme(themeFromParam(new URLSearchParams(window.location.search).get("theme")));
+  }, []);
 
   // Computed from progress as it was when the page loaded or the last
   // answer was saved, so a correct review drops the word from the list.

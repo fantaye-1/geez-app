@@ -4,7 +4,7 @@
 
 import { shuffle, type Rng } from "./fidelQuiz";
 import { isDue, type SrsState } from "./srs";
-import { VOCABULARY, type VocabTheme, type VocabWord } from "./vocabulary";
+import { VOCAB_THEMES, VOCABULARY, type VocabTheme, type VocabWord } from "./vocabulary";
 
 export type VocabDirection = "word-to-meaning" | "meaning-to-word";
 
@@ -62,6 +62,24 @@ export function buildVocabReviewRound(
 /** The words from `words` in the chosen theme ("all" keeps every word). */
 export function filterByTheme(words: VocabWord[], theme: VocabThemeFilter): VocabWord[] {
   return theme === "all" ? words : words.filter((w) => w.theme === theme);
+}
+
+/**
+ * The theme named by a `?theme=` link (e.g. /learn/vocabulary/practice?theme=body).
+ * Anything missing or unknown means "all", so an old or mistyped link still works.
+ */
+export function themeFromParam(
+  value: string | null | undefined,
+  themes: readonly VocabTheme[] = VOCAB_THEMES.map((t) => t.id)
+): VocabThemeFilter {
+  const v = value?.trim().toLowerCase();
+  return themes.find((t) => t === v) ?? "all";
+}
+
+/** Link to the practice quiz with one theme already picked. */
+export function practiceHref(theme: VocabThemeFilter): string {
+  const base = "/learn/vocabulary/practice";
+  return theme === "all" ? base : `${base}?theme=${encodeURIComponent(theme)}`;
 }
 
 /**

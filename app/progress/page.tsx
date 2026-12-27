@@ -9,6 +9,7 @@ import { localDate } from "@/lib/srs";
 import { supabase } from "@/lib/supabaseClient";
 import { useUser } from "@/lib/useUser";
 import { VOCAB_THEMES, VOCABULARY } from "@/lib/vocabulary";
+import { practiceHref } from "@/lib/vocabQuiz";
 
 type Load =
   | { kind: "loading" }
@@ -199,6 +200,13 @@ export default function ProgressPage() {
                           {t.due > 0 && ` · ${t.due} due`}
                         </span>
                       </div>
+                      <Link
+                        href={practiceHref(t.theme)}
+                        aria-label={`Practice: ${theme.title}`}
+                        className="mt-2 inline-block text-sm text-rubric underline hover:text-ink"
+                      >
+                        Practice this theme
+                      </Link>
                     </li>
                   );
                 })}
