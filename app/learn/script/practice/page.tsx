@@ -20,6 +20,7 @@ import {
 } from "@/lib/progress";
 import { isDue, localDate, nextReview } from "@/lib/srs";
 import { useAnswerKeys } from "@/lib/useAnswerKeys";
+import { useQuizFocus } from "@/lib/useQuizFocus";
 import { useUser } from "@/lib/useUser";
 
 const CORRECT_DELAY_MS = 700;
@@ -136,6 +137,13 @@ export default function FidelPracticePage() {
     setSaveStatus("idle");
     setPhase("playing");
   }
+
+  // Keep keyboard and screen-reader users on the answers: when a question
+  // (or the results) replaces the buttons they were on, focus follows.
+  const answersRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLParagraphElement>(null);
+  useQuizFocus(phase === "playing" ? index : null, answersRef, "button");
+  useQuizFocus(phase, resultRef);
 
   // Number keys answer, but only while a question is waiting for one.
   useAnswerKeys(phase === "playing" && question && !picked ? question.choices : null, answer);
@@ -286,7 +294,12 @@ export default function FidelPracticePage() {
             )}
           </div>
 
-          <div className="mt-6 grid grid-cols-2 gap-3" role="group" aria-label="Answers">
+          <div
+            ref={answersRef}
+            className="mt-6 grid grid-cols-2 gap-3"
+            role="group"
+            aria-label="Answers"
+          >
             {question.choices.map((choice, i) => {
               const isAnswer = choice.id === question.answer.id;
               const isPicked = picked?.id === choice.id;
@@ -299,7 +312,9 @@ export default function FidelPracticePage() {
                   key={choice.id}
                   type="button"
                   onClick={() => answer(choice)}
-                  disabled={!!picked}
+                  // aria-disabled, not disabled: a disabled button drops
+                  // keyboard focus while the feedback is showing.
+                  aria-disabled={!!picked}
                   aria-keyshortcuts={String(i + 1)}
                   className={`relative rounded-lg border-2 py-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gold ${tone} ${
                     direction === "letter-to-sound"
@@ -335,7 +350,12 @@ export default function FidelPracticePage() {
 
       {phase === "done" && (
         <section className="mt-6 rounded-lg border border-border bg-card p-6 text-center">
-          <p className="font-display text-5xl text-ink">
+          <p
+            ref={resultRef}
+            tabIndex={-1}
+            className="font-display text-5xl text-ink focus:outline-none"
+          >
+            <span className="sr-only">Score: </span>
             {questions.length - missed.length} / {questions.length}
           </p>
           <p className="mt-2 text-ink/70">
